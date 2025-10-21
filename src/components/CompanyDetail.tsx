@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { generateId } from '@/lib/utils';
+import { getRepresentativeName, getListName, getProspectScoreText } from '@/lib/formatters';
 import { Company, Activity } from '@/types';
 
 interface CompanyDetailProps {
@@ -19,36 +20,6 @@ export default function CompanyDetail({ company, onClose }: CompanyDetailProps) 
   const companyActivities = state.activities.filter(activity =>
     activity.companyId === company.id
   ).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-  // 担当者名を取得
-  const getRepresentativeName = (repId: string) => {
-    const rep = state.representatives.find(r => r.id === repId);
-    return rep ? rep.name : '未設定';
-  };
-
-  // リスト名を取得
-  const getListName = (listId?: string) => {
-    if (!listId) return '未分類';
-    const list = state.lists.find(l => l.id === listId);
-    return list ? list.name : '未分類';
-  };
-
-  // 見込み度を表示用文字列に変換
-  const getProspectScoreText = (rank?: string) => {
-    if (!rank) return '未設定';
-    const rankMap = {
-      'S': 'S: 決済者ノリノリ',
-      'A': 'A: 決済者もう一押し',
-      'B': 'B: 決済者乗り気じゃない',
-      'C': 'C: 担当者ノリノリ',
-      'D': 'D: 担当者検討中',
-      'E': 'E: 担当者冷めてる',
-      'F': 'F: 担当者不明だけどノリノリ',
-      'G': 'G: 担当者不明で微妙',
-      'Z': 'Z: 営業VS営業'
-    };
-    return rankMap[rank as keyof typeof rankMap] || '未設定';
-  };
 
   // 活動タイプを表示用文字列に変換
   const getActivityTypeText = (type: string) => {
@@ -223,8 +194,8 @@ export default function CompanyDetail({ company, onClose }: CompanyDetailProps) 
                 <p><span className="font-medium">役職:</span> {company.position}</p>
                 <p><span className="font-medium">メール:</span> {company.email}</p>
                 <p><span className="font-medium">電話:</span> {company.phoneNumber}</p>
-                <p><span className="font-medium">営業担当:</span> {getRepresentativeName(company.representativeId)}</p>
-                <p><span className="font-medium">リスト:</span> {getListName(company.listId)}</p>
+                <p><span className="font-medium">営業担当:</span> {getRepresentativeName(company.representativeId, state.representatives)}</p>
+                <p><span className="font-medium">リスト:</span> {getListName(company.listId, state.lists)}</p>
                 <p><span className="font-medium">見込み度:</span> {getProspectScoreText(company.prospectScore)}</p>
                 {company.memo && (
                   <p><span className="font-medium">メモ:</span> {company.memo}</p>

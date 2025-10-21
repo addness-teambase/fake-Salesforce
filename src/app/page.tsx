@@ -3,8 +3,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '@/context/AppContext';
 import { generateId } from '@/lib/utils';
+import { getRepresentativeName as getRepName, getListName as getListNameUtil, getProspectScoreText as getProspectScoreUtil } from '@/lib/formatters';
+import { logger } from '@/lib/logger';
 import { Company, Representative, List } from '@/types';
-// import Link from 'next/link'; // 未使用のため一時的にコメントアウト
 import AuthGuard from '@/components/AuthGuard';
 import CompanyDetail from '@/components/CompanyDetail';
 import LoadingFallback from '@/components/LoadingFallback';
@@ -146,35 +147,10 @@ function CompanyListContent() {
     return matchesActiveTab && matchesSearch && matchesRepresentative && matchesList && matchesProspectScore && matchesNegotiationStatus;
   });
 
-  // 担当者名を取得
-  const getRepresentativeName = (repId: string) => {
-    const rep = (state.representatives || []).find(r => r.id === repId);
-    return rep ? rep.name : '未設定';
-  };
-
-  // リスト名を取得
-  const getListName = (listId?: string) => {
-    if (!listId) return '未分類';
-    const list = (state.lists || []).find(l => l.id === listId);
-    return list ? list.name : '未分類';
-  };
-
-  // 見込み度を表示用文字列に変換
-  const getProspectScoreText = (rank?: string) => {
-    if (!rank) return '未設定';
-    const rankMap = {
-      'S': 'S: 決済者ノリノリ',
-      'A': 'A: 決済者もう一押し',
-      'B': 'B: 決済者乗り気じゃない',
-      'C': 'C: 担当者ノリノリ',
-      'D': 'D: 担当者検討中',
-      'E': 'E: 担当者冷めてる',
-      'F': 'F: 担当者不明だけどノリノリ',
-      'G': 'G: 担当者不明で微妙',
-      'Z': 'Z: 営業VS営業'
-    };
-    return rankMap[rank as keyof typeof rankMap] || '未設定';
-  };
+  // ラッパー関数（既存のコードとの互換性のため）
+  const getRepresentativeName = (repId: string) => getRepName(repId, state.representatives || []);
+  const getListName = (listId?: string) => getListNameUtil(listId, state.lists || []);
+  const getProspectScoreText = (rank?: string) => getProspectScoreUtil(rank);
 
   // 各列の全ての値を取得する関数
   const getColumnValues = (column: string) => {
@@ -770,7 +746,7 @@ function CompanyListContent() {
       // ドラッグした企業の選択状態を維持（UXの向上）
       setDraggedCompany(null);
     } catch (error) {
-      console.error('ドロップ処理でエラーが発生しました:', error);
+      logger.error('ドロップ処理でエラーが発生しました:', error);
     }
   };
 
@@ -1201,7 +1177,7 @@ function CompanyListContent() {
         onRetry={loadData}
         onUseDemoData={() => {
           // .env.localファイルの設定を削除してデモデータで続行
-          console.log('デモデータで続行します');
+          logger.info('デモデータで続行します');
           window.location.reload(); // ページをリロードしてデモデータで起動
         }}
       />

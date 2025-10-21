@@ -4,7 +4,7 @@ import React, { createContext, useContext, useReducer, ReactNode, useEffect, use
 import { AppState, AppAction, Company, Activity, Representative } from '@/types';
 import { companyService, activityService, representativeService, listService } from '@/lib/database';
 import { isSupabaseConfigured } from '@/lib/supabase';
-// import { generateId } from '@/lib/utils'; // 未使用のためコメントアウト
+import { logger } from '@/lib/logger';
 
 // Supabaseが設定されていない場合のローカルデモデータ
 const demoRepresentatives: Representative[] = [
@@ -376,7 +376,7 @@ export function AppProvider({ children }: AppProviderProps) {
                 dispatch({ type: 'SET_REPRESENTATIVES', payload: representatives });
             } else {
                 // Supabaseが設定されていない場合はデモデータを使用
-                console.log('Supabase未設定: デモデータで動作します');
+                logger.info('Supabase未設定: デモデータで動作します');
 
                 // デフォルトリストのみ使用（UUIDに対応）
                 const defaultLists = [
@@ -412,7 +412,7 @@ export function AppProvider({ children }: AppProviderProps) {
 
 
         } catch (err) {
-            console.error('データの読み込みに失敗しました:', err);
+            logger.error('データの読み込みに失敗しました:', err);
             setError('データの読み込みに失敗しました。');
         } finally {
             setIsLoading(false);
@@ -504,7 +504,7 @@ export function AppProvider({ children }: AppProviderProps) {
                 dispatch(action);
             }
         } catch (err) {
-            console.error('データベース操作でエラーが発生しました:', err);
+            logger.error('データベース操作でエラーが発生しました:', err);
             setError('データベース操作でエラーが発生しました。');
         }
     };

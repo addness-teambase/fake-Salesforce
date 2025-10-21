@@ -1,5 +1,7 @@
 import { typedSupabase, isSupabaseConfigured, DatabaseCompany, DatabaseActivity, DatabaseRepresentative, DatabaseList, DatabaseUser } from './supabase'
 import { Company, Activity, Representative, List, User } from '@/types'
+import { logger } from './logger'
+import bcrypt from 'bcryptjs'
 
 // Supabaseが設定されていない場合のエラー
 const throwSupabaseNotConfigured = () => {
@@ -365,20 +367,15 @@ const convertDatabaseUserToUser = (dbUser: DatabaseUser): User => ({
     updatedAt: new Date(dbUser.updated_at),
 })
 
-// パスワードハッシュ化（簡単な実装）
+// パスワードハッシュ化（bcryptを使用した安全な実装）
 const hashPassword = async (password: string): Promise<string> => {
-    // 本番環境では bcryptやscrypt などの適切なハッシュライブラリを使用
-    const encoder = new TextEncoder()
-    const data = encoder.encode(password + 'fake-salesforce-salt')
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
-    const hashArray = Array.from(new Uint8Array(hashBuffer))
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+    const salt = await bcrypt.genSalt(12)
+    return bcrypt.hash(password, salt)
 }
 
 // パスワード検証
 const verifyPassword = async (password: string, hash: string): Promise<boolean> => {
-    const passwordHash = await hashPassword(password)
-    return passwordHash === hash
+    return bcrypt.compare(password, hash)
 }
 
 export const userService = {
@@ -402,13 +399,11 @@ export const userService = {
                 .single()
 
             if (error) {
-                console.error('Supabase registration error details:', {
-                    error,
+                logger.error('Supabase registration error:', {
                     message: error.message,
                     code: error.code,
                     details: error.details,
                     hint: error.hint,
-                    errorData: JSON.stringify(error)
                 })
 
                 // より具体的なエラーメッセージ
@@ -437,7 +432,7 @@ export const userService = {
                 throw error
             }
             // その他のエラー（ネットワークエラーなど）
-            console.error('User registration error:', error)
+            logger.error('User registration error:', error)
             throw new Error(`ユーザー登録に失敗しました: ${errorObj.message}`)
         }
     },
@@ -456,7 +451,7 @@ export const userService = {
                 .single()
 
             if (error && error.code !== 'PGRST116') {
-                console.error('User authentication error:', error)
+                logger.error('User authentication error:', error)
                 throw new Error('認証処理でエラーが発生しました')
             }
 
@@ -469,7 +464,7 @@ export const userService = {
 
             return convertDatabaseUserToUser(dbUser)
         } catch (error: unknown) {
-            console.error('Authentication error:', error)
+            logger.error('Authentication error:', error)
             return null
         }
     },
@@ -488,14 +483,14 @@ export const userService = {
                 .single()
 
             if (error && error.code !== 'PGRST116') {
-                console.error('Find user error:', error)
+                logger.error('Find user error:', error)
                 return null
             }
 
             if (!data) return null
             return convertDatabaseUserToUser(data as DatabaseUser)
         } catch (error: unknown) {
-            console.error('Find user error:', error)
+            logger.error('Find user error:', error)
             return null
         }
     },

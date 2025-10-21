@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { generateId } from '@/lib/utils';
+import { getRepresentativeName as getRepName } from '@/lib/formatters';
 import { Activity } from '@/types';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -22,11 +23,8 @@ export default function CompanyDetail() {
         .filter(activity => activity.companyId === id && activity.type === 'negotiation')
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-    // 担当者名を取得
-    const getRepresentativeName = (repId: string) => {
-        const rep = state.representatives.find(r => r.id === repId);
-        return rep ? rep.name : '未設定';
-    };
+    // ラッパー関数（既存のコードとの互換性のため）
+    const getRepresentativeName = (repId: string) => getRepName(repId, state.representatives);
 
     if (!company) {
         return (

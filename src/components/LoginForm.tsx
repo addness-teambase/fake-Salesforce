@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { userService } from '@/lib/database';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { logger } from '@/lib/logger';
 
 export default function LoginForm() {
     const { dispatch } = useApp();
@@ -40,7 +41,7 @@ export default function LoginForm() {
             dispatch({ type: 'LOGIN_SUCCESS', payload: user });
         } catch (error: unknown) {
             const errorObj = error as Error & { code?: string };
-            console.error('Login error:', error);
+            logger.error('Login error:', error);
 
             if (errorObj.message?.includes('usersテーブルが存在しません') || errorObj.code === '42P01') {
                 setError('データベースが初期化されていません。complete-setup.sqlを実行してください。');
@@ -94,13 +95,12 @@ export default function LoginForm() {
                 name: name.trim(),
             });
 
-            // 登録成功時のメッセージ
-            console.log('Registration successful:', user);
+            // 登録成功
+            logger.info('Registration successful:', user.email);
             dispatch({ type: 'LOGIN_SUCCESS', payload: user });
         } catch (error: unknown) {
             const errorObj = error as Error & { code?: string; details?: string; hint?: string };
-            console.error('Registration error details:', {
-                error,
+            logger.error('Registration error:', {
                 message: errorObj?.message,
                 code: errorObj?.code,
                 details: errorObj?.details,
